@@ -376,6 +376,23 @@ jobs:
           cat bikeshare-summary.json
           ls -l out/bikeshare-es.bin
 
+      - name: Supermarket hours file (optional; skipped while the converter is not on the app's default branch)
+        if: env.EXISTS != '1'
+        continue-on-error: true
+        run: |
+          if [ ! -f app/scripts/build-shops.py ]; then echo "build-shops.py not available; skipping"; exit 0; fi
+          mkdir -p shops
+          # Hours that the chains publish, collected by All the Places (CC0). One request per chain, no key; the list and the
+          # reasons are in docs/phase2/shop-hours.md of the app repo.
+          curl -sSfL --connect-timeout 30 --max-time 60 --retry 3 -o shops/latest.json https://data.alltheplaces.xyz/runs/latest.json
+          python3 -I app/scripts/build-shops.py --print-urls shops/latest.json > shops/urls.txt
+          while read -r id url; do
+            curl -sSfL --compressed --connect-timeout 30 --max-time 300 --max-filesize 100000000 --retry 3 -o "shops/$id.geojson" "$url" || rm -f "shops/$id.geojson"
+          done < shops/urls.txt
+          # The script writes nothing (and exits 1) when no chain has usable hours, so an empty file is never published.
+          python3 -I app/scripts/build-shops.py --input-dir shops --generated "$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o out/shops-es.bin --summary shops-summary.json
+          ls -l out/shops-es.bin
+
       # A source that failed today must not take its data away from the app: use the file of the previous release while it is
       # recent and valid (rules in the script). Nothing here can stop the release.
       - name: Fill the gaps with the previous release
@@ -398,6 +415,7 @@ jobs:
               $( [ -f out/zbe-es.bin ] && echo "--zbe-file out/zbe-es.bin --zbe-base $B" ) \
               $( [ -f out/routes-es.bin ] && echo "--routes-file out/routes-es.bin --routes-base $B" ) \
               $( [ -f out/bikeshare-es.bin ] && echo "--bikeshare-file out/bikeshare-es.bin --bikeshare-base $B" ) \
+              $( [ -f out/shops-es.bin ] && echo "--shops-file out/shops-es.bin --shops-base $B" ) \
               $1 -o out/catalog.json
           }
           # every transit index that has its sidecar (Madrid and the NAP cities that were built)

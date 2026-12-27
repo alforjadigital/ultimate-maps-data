@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fills the gaps of a data release with the files of the previous one.
 
-The weekly job builds several optional files (speed cameras, chargers, zones, bikes, routes and one transit index per city).
+The weekly job builds several optional files (speed cameras, chargers, zones, bikes, routes, shop hours and one transit index per city).
 When a source fails that day the file is missing from `out/`, and the app would lose that data. This script takes the missing
 ones from the latest published release:
 
@@ -28,7 +28,7 @@ import sys
 import urllib.error
 import urllib.request
 
-BLOCKS = ("cameras", "chargers", "zbe", "bikeshare", "routes")
+BLOCKS = ("cameras", "chargers", "zbe", "bikeshare", "routes", "shops")
 MAX_AGE_DAYS = 45
 MAX_BYTES = 64 << 20
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
