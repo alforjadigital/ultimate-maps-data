@@ -31,7 +31,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # The SHA-256 is that of the Linux x86_64 archive, from the project's release page. Change both together.
   PMTILES_VERSION: "1.31.2"
+  PMTILES_SHA256: "3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f"
   CDN: "https://cdn-fi-1.comaps.app/maps" # a mirror from CoMaps private.h; cdn-us-1 did not serve the files
   KEEP_RELEASES: "2"
 
@@ -74,7 +76,10 @@ jobs:
 
       - name: go-pmtiles
         run: |
-          curl -sL "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          archive="$RUNNER_TEMP/go-pmtiles.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz"
+          echo "$PMTILES_SHA256  $archive" | sha256sum -c -
+          tar xzf "$archive" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/pmtiles" version
 
       - name: Resolve versions
