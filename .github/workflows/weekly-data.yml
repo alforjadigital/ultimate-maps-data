@@ -39,7 +39,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 340
     outputs:
       build: ${{ env.EXISTS != '1' }}
@@ -479,7 +479,7 @@ jobs:
   publish:
     needs: build
     if: needs.build.outputs.build == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 60
     permissions:
       contents: write
