@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
       app_ref:
-        description: "Ref (branch, tag or commit) of qtekfun/UltimateMaps that supplies the converters; default: its default branch"
+        description: "Ref (branch, tag or commit) of alforjadigital/UltimateMaps that supplies the converters; default: its default branch"
         required: false
 
 # The build runs downloaded tools and the app's Gradle project, so it can only read. Only the job that
@@ -59,7 +59,8 @@ jobs:
       - name: Project scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: qtekfun/UltimateMaps
+          repository: alforjadigital/UltimateMaps
+          ssh-key: ${{ secrets.MAPS_DEPLOY_KEY }}
           path: app
           persist-credentials: false
           ref: ${{ github.event.inputs.app_ref }}
@@ -103,6 +104,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Access to the private map module
+        if: env.EXISTS != '1'
+        env:
+          KEY: ${{ secrets.MAPCORE_DEPLOY_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/mapcore)
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          git config --global core.sshCommand "ssh -i ~/.ssh/mapcore -o IdentitiesOnly=yes"
+          git config --global url."ssh://git@github.com/alforjadigital/ultimate-mapcore".insteadOf https://github.com/qtekfun/ultimate-mapcore
 
       # The app's Gradle settings include the shared map viewer (`:mapcore`) from the git submodule `ultimate-mapcore`;
       # a plain checkout leaves that directory empty and every Gradle build then fails while configuring the project
